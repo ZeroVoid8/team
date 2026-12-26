@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Attendance_notifications {
+  id                Int            @id @unique @default(autoincrement())
+  id_signup_player  String         @db.VarChar(40)
+  active            Boolean        @default(false)
+  confirmed         Boolean        @default(false)
+  cancel            Boolean        @default(false)
+  update_on         DateTime?      @updatedAt @db.Timestamp(0)
+  create_at         DateTime?      @default(now()) @db.Timestamp(0)
+  signup_player_ref Signup_players @relation(fields: [id_signup_player], references: [id])
+}
+
+model Roles {
+  id           Int            @unique
+  name         String         @id @db.VarChar(18)
+  permissions  Json
+  Signup_users Signup_users[]
+}
+
+model Servers {
+  name         String         @id @unique @db.VarChar(10)
+  Signup_users Signup_users[]
+  Team         Team[]
+}
+
+model Signup_players {
+  id                       String                     @id @unique @db.VarChar(40)
+  nick                     String                     @unique @db.VarChar(10)
+  ctr                      String                     @db.VarChar(4)
+  attendance               Boolean                    @default(false)
+  isTeam                   Boolean                    @default(false)
+  update_on                DateTime?                  @updatedAt @db.Timestamp(0)
+  create_at                DateTime?                  @default(now()) @db.Timestamp(0)
+  id_signIn                String                     @db.VarChar(40)
+  attendance_notifications Attendance_notifications[]
+  Signup_users_ref         Signup_users               @relation(fields: [id_signIn], references: [id], onDelete: Cascade)
+  Team_players             Team_players[]
+}
+
+model Team_players {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  leader            Boolean        @default(false)
+  id_signup_player  String         @db.VarChar(40)
+  id_team           String         @db.VarChar(40)
+  signup_player_ref Signup_players @relation(fields: [id_signup_player], references: [id])
+  team_ref          Team           @relation(fields: [id_team], references: [id], onDelete: Cascade)
+}
+
+model Team {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name_tactic  String         @db.VarChar(10)
+  server       String         @db.VarChar(10)
+  party        Int            @unique
+  tactic_ref   Tactic         @relation(fields: [name_tactic], references: [name])
+  server_ref   Servers        @relation(fields: [server], references: [name])
+  team_players Team_players[]
+}
+
+model Signup_users {
+  id               String           @id @unique @db.VarChar(40)
+  email            String           @unique @db.VarChar(30)
+  password         String           @db.VarChar(90)
+  name             String           @db.VarChar(10)
+  country          String           @db.VarChar(15)
+  phone            String           @db.VarChar(30)
+  update_on        DateTime?        @updatedAt @db.Timestamp(0)
+  create_at        DateTime?        @default(now()) @db.Timestamp(0)
+  user_role        String           @db.VarChar(18)
+  role_permissions Json
+  status           Boolean          @default(false)
+  token            String           @db.VarChar(200)
+  server           String           @db.VarChar(15)
+  Signup_players   Signup_players[]
+  server_ref       Servers          @relation(fields: [server], references: [name])
+  role_ref         Roles            @relation(fields: [user_role], references: [name])
+}
+
+model Tactic {
+  name String @id @unique @db.VarChar(10)
+  Team Team[]
+}
